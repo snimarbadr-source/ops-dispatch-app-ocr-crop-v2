@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>توزيع الوحدات - استلام العمليات</title>
+  <meta name="description" content="أداة توزيع وحدات الإسعاف على المستشفيات مع قراءة أسماء/أكواد من صورة ونسخ النموذج النهائي." />
+  <link rel="preconnect" href="https://unpkg.com" />
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#101a33;
+      --card2:#0e1730;
+      --text:#eaf0ff;
+      --muted:#aab6d6;
+      --border:rgba(255,255,255,.10);
+      --accent:#5eead4;
+      --accent2:#60a5fa;
+      --danger:#fb7185;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+      background: radial-gradient(1200px 800px at 20% -10%, rgba(96,165,250,.25), transparent 60%),
+                  radial-gradient(900px 600px at 90% 10%, rgba(94,234,212,.20), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+
+    a{color:var(--accent2)}
+
+    .wrap{max-width:1200px; margin:0 auto; padding:24px}
+
+    header{
+      display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      margin-bottom:18px;
+    }
+    .title{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    h1{font-size:20px; margin:0; letter-spacing:.2px}
+    .sub{color:var(--muted); font-size:13px}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:16px;
+      align-items:start;
+    }
+
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 22%),
+                  linear-gradient(0deg, rgba(0,0,0,.18), rgba(0,0,0,.18)),
+                  var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+      overflow:hidden;
+    }
+    .card h2{margin:0 0 10px 0; font-size:15px}
+    .row{display:flex; gap:10px; flex-wrap:wrap}
+
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+
+    input[type="text"], textarea, select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.05);
+      color:var(--text);
+      outline:none;
+    }
+
+    textarea{min-height:90px; resize:vertical}
+
+    .field{flex:1; min-width:220px}
+    .field.small{min-width:160px; flex:0 0 160px}
+
+    .btns{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+
+    button{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      cursor:pointer;
+      transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      user-select:none;
+    }
+    button:hover{transform: translateY(-1px); border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.09)}
+    button:active{transform: translateY(0px)}
+    button.primary{border-color: rgba(94,234,212,.35); background: rgba(94,234,212,.12)}
+    button.primary:hover{background: rgba(94,234,212,.18)}
+    button.danger{border-color: rgba(251,113,133,.35); background: rgba(251,113,133,.10)}
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      background: rgba(96,165,250,.12);
+      border:1px solid rgba(96,165,250,.25);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:12px;
+      color:var(--text);
+      white-space:nowrap;
+    }
+
+    .statusline{margin-top:10px; font-size:12px; color:var(--muted)}
+    .progress{height:8px; border-radius:999px; background: rgba(255,255,255,.08); overflow:hidden; margin-top:8px}
+    .progress > div{height:100%; width:0%; background: rgba(94,234,212,.7)}
+
+    table{width:100%; border-collapse:separate; border-spacing:0 8px;}
+    th{font-size:12px; color:var(--muted); font-weight:600; text-align:right; padding:0 10px}
+    td{padding:0 10px}
+
+    .tr{
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.03));
+      border:1px solid var(--border);
+      border-radius:14px;
+      overflow:hidden;
+    }
+    .tr td{padding:10px}
+
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+
+    .preview{
+      width:100%;
+      min-height:220px;
+      white-space:pre-wrap;
+      background: rgba(0,0,0,.18);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      color: var(--text);
+      font-size:13px;
+      line-height:1.55;
+    }
+
+    .hint{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.55}
+
+    .foot{
+      margin-top:14px;
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      color:var(--muted); font-size:12px;
+    }
+
+    .kbd{border:1px solid var(--border); padding:2px 8px; border-radius:8px; background: rgba(255,255,255,.06)}
+
+    .toast{
+      position:fixed;
+      left:16px;
+      bottom:16px;
+      background: rgba(16,26,51,.92);
+      border:1px solid rgba(255,255,255,.16);
+      border-radius:14px;
+      padding:10px 12px;
+      box-shadow: var(--shadow);
+      color: var(--text);
+      font-size:13px;
+      opacity:0;
+      transform: translateY(10px);
+      transition: opacity .2s ease, transform .2s ease;
+      pointer-events:none;
+    }
+    .toast.show{opacity:1; transform: translateY(0)}
+
+    .split{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    @media (max-width: 620px){
+      .split{grid-template-columns:1fr}
+    }
+
+    /* Cropper */
+    .cropWrap{margin-top:14px}
+    .cropHead{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+    .cropHead h3{margin:0; font-size:13px; color:var(--text)}
+    .cropMeta{font-size:12px; color:var(--muted)}
+    .cropCanvas{
+      width:100%;
+      max-height:360px;
+      background: rgba(0,0,0,.18);
+      border:1px dashed rgba(255,255,255,.18);
+      border-radius:14px;
+      display:block;
+      touch-action:none;
+    }
+    .cropHint{font-size:12px; color:var(--muted); margin-top:8px; line-height:1.55}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>لوحة توزيع الوحدات — استلام العمليات</h1>
+        <div class="sub">ارفع صورة القائمة لاستخراج <span class="mono">الاسم | الكود</span>، وزّعهم على المستشفيات والحالات، ثم انسخ النموذج النهائي بضغطة.</div>
+      </div>
+      <div class="row">
+        <span class="pill">🏥 افتراضيًا: <b>مستشفى لوس</b> + <b>في الخدمة</b></span>
+        <span class="pill">📋 زر نسخ جاهز</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1) استخراج الأسماء والأكواد من صورة</h2>
+
+        <div class="row">
+          <div class="field">
+            <label>ارفع الصورة (PNG/JPG)</label>
+            <input id="imageInput" type="file" accept="image/*" />
+            <div class="hint">أفضل نتيجة: لقطة شاشة مباشرة مثل مثالك (واضحة بدون طمس).</div>
+          </div>
+
+          <div class="field small">
+            <label>لغة OCR</label>
+            <select id="ocrLang">
+              <option value="ara+eng" selected>عربي + إنجليزي (مفضل)</option>
+              <option value="ara">عربي فقط</option>
+              <option value="eng">إنجليزي فقط (أسرع)</option>
+            </select>
+          </div>
+
+          <div class="field small">
+            <label>تجهيز</label>
+            <select id="preprocess">
+              <option value="auto" selected>تلقائي</option>
+              <option value="none">بدون</option>
+              <option value="strong">قوي (للصور المظلمة)</option>
+              <option value="super">قوي جدًا (أفضل للدقة)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <div class="field">
+            <label>وضع القوائم</label>
+            <div class="hint" style="margin-bottom:6px">لصور مثل قائمتك: اسم عربي على اليسار + كود على اليمين. هذا يحسّن الدقة كثيرًا.</div>
+            <label class="chk">
+              <input type="checkbox" id="listMode" checked />
+              <span>تحسين القوائم (قراءة عمود الأسماء + عمود الأكواد)</span>
+            </label>
+          </div>
+
+          <div class="field small">
+            <label>تجاهل عمود النقاط (٪ من اليمين)</label>
+            <input id="ignoreDotsPct" type="number" min="0" max="20" value="6" />
+            <div class="hint">إذا النقاط الملونة قريبة من الأكواد قلّل النسبة، وإذا تسبب تشويش زِدها.</div>
+          </div>
+        </div>
+
+        <div class="cropWrap">
+          <div class="cropHead">
+            <h3>قصّ الصورة قبل القراءة (يزيد الدقة)</h3>
+            <div class="cropMeta" id="cropMeta">لم يتم اختيار صورة بعد.</div>
+          </div>
+          <canvas id="cropCanvas" class="cropCanvas" width="800" height="300" aria-label="منطقة القص"></canvas>
+          <div class="btns" style="margin-top:10px">
+            <button id="btnApplyCrop">تطبيق القص</button>
+            <button id="btnResetCrop">تصفير القص</button>
+            <button id="btnFitImage">ملاءمة الصورة</button>
+          </div>
+          <div class="cropHint">اسحب بالماوس لتحديد المستطيل حول القائمة فقط، ثم اضغط <span class="kbd">تطبيق القص</span>. إذا ما حبيت تستخدم القص، اتركه بدون تحديد واضغط OCR مباشرة.</div>
+        </div>
+
+        <div class="btns">
+          <button id="btnRunOcr" class="primary">قراءة الصورة (OCR)</button>
+          <button id="btnClearExtract">مسح القائمة</button>
+        </div>
+
+        <div class="statusline" id="ocrStatus">جاهز.</div>
+        <div class="progress" aria-hidden="true"><div id="ocrBar"></div></div>
+
+        <div class="split" style="margin-top:12px">
+          <div>
+            <label>النص المستخرج (للمراجعة)</label>
+            <div id="rawText" class="preview" spellcheck="false"></div>
+          </div>
+          <div>
+            <label>قائمة جاهزة للإضافة (الاسم | الكود)</label>
+            <textarea id="extractedList" placeholder="مثال:\nفراس عسيري | N2\nمحمد تبر | D1" spellcheck="false"></textarea>
+            <div class="btns">
+              <button id="btnAddExtracted" class="primary">إضافة الكل للجدول</button>
+              <button id="btnAddSelected">إضافة المحدد فقط</button>
+            </div>
+            <div class="hint">تقدر تعدّل أي سطر يدويًا قبل الإضافة.</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <h2>2) إعدادات التقرير</h2>
+        <div class="row">
+          <div class="field">
+            <label>المستلم (الاسم | الكود)</label>
+            <input id="receiver" type="text" placeholder="محمد تبر | D1" />
+          </div>
+          <div class="field">
+            <label>النائب (الاسم | الكود)</label>
+            <input id="deputy" type="text" placeholder="شيرو هاروتو | D2" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label>الملاحظات</label>
+            <input id="notes" type="text" placeholder="تحديث" />
+          </div>
+          <div class="field small">
+            <label>إظهار المستشفيات الفارغة</label>
+            <select id="showEmptyHosp">
+              <option value="no" selected>لا</option>
+              <option value="yes">نعم</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btns">
+          <button id="btnCopy" class="primary">نسخ النموذج النهائي</button>
+          <button id="btnReset" class="danger">تصفير كل شيء</button>
+        </div>
+
+        <div style="margin-top:12px" class="row">
+          <span class="pill">🚑 في الميدان: <b id="countField">0</b></span>
+          <span class="pill">⛔ خارج الخدمة: <b id="countOff">0</b></span>
+        </div>
+
+        <div class="hint">التحديث لحظي. أي تغيير في الجدول ينعكس فورًا على النموذج النهائي.</div>
+
+        <div style="margin-top:12px">
+          <label>النموذج النهائي (معاينة)</label>
+          <div id="finalPreview" class="preview"></div>
+        </div>
+      </aside>
+
+      <section class="card" style="grid-column: 1 / -1;">
+        <h2>3) جدول التوزيع</h2>
+        <div class="hint">افتراضيًا كل شخص جديد: <span class="kbd">مستشفى لوس</span> + <span class="kbd">في الخدمة</span>. تغيير الحالة إلى <span class="kbd">خارج الخدمة</span> ينقله تلقائيًا لقسم خارج الخدمة.</div>
+
+        <div class="btns" style="margin-top:10px">
+          <button id="btnAddManual" class="primary">إضافة سطر يدوي</button>
+          <button id="btnSortHosp">ترتيب حسب المستشفى</button>
+          <button id="btnRemoveAll">حذف كل السطور</button>
+        </div>
+
+        <div style="overflow:auto; margin-top:8px">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:34%">الاسم | الكود</th>
+                <th style="width:22%">المستشفى</th>
+                <th style="width:28%">الحالة</th>
+                <th style="width:16%">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="unitsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="foot">
+          <div>نصيحة: بعد رفع الصورة، استخدم <span class="kbd">إضافة الكل للجدول</span> ثم وزّع بسرعة.</div>
+          <div>OCR عبر <a href="https://github.com/naptha/tesseract.js" target="_blank" rel="noreferrer">Tesseract.js</a>.</div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="https://unpkg.com/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
